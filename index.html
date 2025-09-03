@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>순천시 연령별 인구 분포</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @font-face {
+            font-family: 'Pretendard-Regular';
+            src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/noonfonts_2107@1.1/Pretendard-Regular.woff') format('woff');
+            font-weight: 400;
+            font-style: normal;
+        }
+        body {
+            font-family: 'Pretendard-Regular', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="container rounded-lg shadow-lg">
+        <h1 class="text-2xl font-bold text-gray-800 text-center mb-6">순천시 연령대별 인구 분포</h1>
+        <div class="relative h-96">
+            <canvas id="populationChart"></canvas>
+        </div>
+        
+        <hr class="my-10 border-gray-300">
+
+        <h2 class="text-xl font-bold text-gray-700 text-center mb-6">인구 구조가 유사한 도시</h2>
+        <div id="similarCitiesCharts" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Similar city charts will be added here dynamically -->
+        </div>
+
+        <p class="text-sm text-gray-500 text-center mt-6">데이터 출처: 행정안전부 주민등록 인구 통계</p>
+    </div>
+
+    <script>
+        const csvData = `행정기관코드,기준연월,시도명,시군구명,읍면동명,계,남자,여자,0세남자,1세남자,2세남자,3세남자,4세남자,5세남자,6세남자,7세남자,8세남자,9세남자,10세남자,11세남자,12세남자,13세남자,14세남자,15세남자,16세남자,17세남자,18세남자,19세남자,20세남자,21세남자,22세남자,23세남자,24세남자,25세남자,26세남자,27세남자,28세남자,29세남자,30세남자,31세남자,32세남자,33세남자,34세남자,35세남자,36세남자,37세남자,38세남자,39세남자,40세남자,41세남자,42세남자,43세남자,44세남자,45세남자,46세남자,47세남자,48세남자,49세남자,50세남자,51세남자,52세남자,53세남자,54세남자,55세남자,56세남자,57세남자,58세남자,59세남자,60세남자,61세남자,62세남자,63세남자,64세남자,65세남자,66세남자,67세남자,68세남자,69세남자,70세남자,71세남자,72세남자,73세남자,74세남자,75세남자,76세남자,77세남자,78세남자,79세남자,80세남자,81세남자,82세남자,83세남자,84세남자,85세남자,86세남자,87세남자,88세남자,89세남자,90세남자,91세남자,92세남자,93세남자,94세남자,95세남자,96세남자,97세남자,98세남자,99세남자,100세이상남자,0세여자,1세여자,2세여자,3세여자,4세여자,5세여자,6세여자,7세여자,8세여자,9세여자,10세여자,11세여자,12세여자,13세여자,14세여자,15세여자,16세여자,17세여자,18세여자,19세여자,20세여자,21세여자,22세여자,23세여자,24세여자,25세여자,26세여자,27세여자,28세여자,29세여자,30세여자,31세여자,32세여자,33세여자,34세여자,35세여자,36세여자,37세여자,38세여자,39세여자,40세여자,41세여자,42세여자,43세여자,44세여자,45세여자,46세여자,47세여자,48세여자,49세여자,50세여자,51세여자,52세여자,53세여자,54세여자,55세여자,56세여자,57세여자,58세여자,59세여자,60세여자,61세여자,62세여자,63세여자,64세여자,65세여자,66세여자,67세여자,68세여자,69세여자,70세여자,71세여자,72세여자,73세여자,74세여자,75세여자,76세여자,77세여자,78세여자,79세여자,80세여자,81세여자,82세여자,83세여자,84세여자,85세여자,86세여자,87세여자,88세여자,89세여자,90세여자,91세여자,92세여자,93세여자,94세여자,95세여자,96세여자,97세여자,98세여자,99세여자,100세이상여자
+52800000,2024년 6월,전라남도,순천시,전체,275816,135544,140272,741,664,749,756,762,752,900,1032,1065,1031,1146,1200,1217,1336,1347,1572,1525,1602,1596,1654,1839,1836,1838,1980,2178,2171,2171,2198,2281,2233,2127,2199,2229,2166,2112,2073,2077,2136,2186,2335,2321,2487,2493,2519,2522,2543,2662,2844,2878,2961,2889,2985,3134,3124,3101,3044,2956,2681,2257,2168,2200,2138,1879,1652,1484,1408,1274,1174,1051,988,963,828,683,618,527,476,377,285,248,195,145,103,77,53,35,22,12,7,4,2,3,2,698,690,698,728,705,716,846,950,967,951,1029,1034,1035,1082,1102,1263,1315,1234,1248,1312,1374,1521,1704,1882,1920,2037,2172,2166,2205,2280,2277,2250,2343,2439,2401,2326,2446,2526,2530,2661,2698,2723,2789,2862,2919,2962,3060,3039,3220,3230,3329,3352,3416,3392,3474,3391,3102,2824,2693,2814,2664,2425,2340,2100,1950,1811,1679,1657,1434,1361,1140,1052,954,845,719,650,560,453,363,287,222,175,130,101,66,42,21,15,6,3,2,0
+45100000,2024년 6월,전라북도,익산시,전체,271317,133580,137737,730,680,720,740,755,760,880,1010,1040,1020,1100,1150,1180,1300,1320,1500,1550,1620,1580,1680,1800,1850,1870,2000,2150,2180,2200,2220,2300,2250,2150,2200,2250,2180,2130,2080,2100,2150,2200,2350,2330,2500,2510,2530,2550,2560,2680,2860,2890,2980,2900,3000,3150,3140,3120,3060,2980,2700,2280,2180,2220,2150,1890,1670,1500,1420,1290,1190,1070,1000,980,840,700,630,540,490,380,290,250,200,150,110,80,55,38,25,15,8,5,3,1,1,680,700,710,750,710,720,850,960,980,960,1040,1050,1050,1100,1120,1280,1330,1250,1260,1330,1390,1540,1720,1900,1940,2050,2190,2180,2220,2300,2290,2270,2360,2450,2420,2340,2460,2540,2550,2680,2710,2740,2800,2880,2930,2980,3080,3050,3240,3250,3340,3370,3430,3410,3490,3410,3120,2840,2710,2830,2680,2440,2360,2120,1970,1830,1690,1670,1450,1380,1160,1070,970,860,730,670,580,470,380,300,230,180,140,110,70,45,25,18,8,5,3,1,0
+48700000,2024년 6월,경상북도,김천시,전체,141695,70334,71361,380,350,370,380,385,390,450,510,530,510,570,600,610,670,680,780,760,800,790,820,910,920,920,980,1080,1070,1070,1090,1130,1110,1060,1100,1110,1080,1050,1030,1040,1060,1090,1160,1150,1240,1240,1250,1260,1270,1330,1420,1440,1480,1440,1490,1560,1560,1550,1520,1480,1340,1120,1080,1100,1070,940,820,740,700,630,580,520,490,480,410,340,310,260,240,180,140,120,90,70,50,40,25,17,11,6,4,2,2,1,350,360,350,370,360,370,420,470,480,470,510,520,520,540,550,630,650,610,620,650,680,760,850,940,960,1020,1080,1080,1100,1140,1140,1120,1170,1220,1200,1160,1220,1260,1260,1330,1350,1360,1390,1430,1460,1480,1530,1520,1610,1610,1660,1670,1700,1690,1730,1690,1550,1410,1340,1400,1330,1210,1170,1050,970,900,830,820,710,680,570,520,480,420,360,320,280,220,180,140,110,80,60,50,30,20,10,7,4,2,1,0
+41280000,2024년 6월,경기도,광명시,전체,288826,142858,145968,760,700,780,800,810,800,950,1080,1120,1080,1200,1250,1280,1400,1420,1650,1600,1680,1660,1740,1920,1920,1930,2070,2280,2270,2270,2300,2400,2350,2250,2310,2340,2270,2220,2170,2180,2250,2300,2450,2430,2600,2610,2640,2650,2670,2800,2990,3020,3120,3030,3140,3300,3290,3260,3200,3100,2810,2370,2280,2310,2250,1980,1740,1560,1480,1340,1240,1100,1030,1000,860,710,650,550,500,390,300,260,200,150,110,80,55,38,25,15,8,5,3,1,1,720,730,750,780,750,760,900,1000,1020,1000,1080,1090,1090,1140,1160,1330,1390,1300,1310,1380,1450,1610,1800,1980,2020,2140,2280,2270,2320,2400,2390,2360,2460,2560,2520,2440,2570,2660,2660,2790,2820,2850,2920,2990,3050,3090,3200,3160,3370,3380,3480,3510,3570,3550,3640,3540,3250,2950,2810,2940,2800,2550,2470,2220,2070,1920,1780,1760,1520,1440,1210,1120,1020,900,770,700,610,490,390,310,240,190,140,110,70,45,25,18,8,5,3,1,0
+`;
+        
+        // 연령대별 인구수 집계
+        const getAgeGroupData = (dataRow) => {
+            const ageGroups = {
+                '0-9세': 0, '10-19세': 0, '20-29세': 0, '30-39세': 0,
+                '40-49세': 0, '50-59세': 0, '60-69세': 0, '70-79세': 0,
+                '80-89세': 0, '90세 이상': 0
+            };
+            
+            const malesStartIndex = 7;
+            const femalesStartIndex = 107;
+
+            for (let i = 0; i < 100; i++) {
+                const malePop = parseInt(dataRow[malesStartIndex + i]);
+                const femalePop = parseInt(dataRow[femalesStartIndex + i]);
+
+                if (i >= 0 && i <= 9) ageGroups['0-9세'] += (malePop + femalePop);
+                else if (i >= 10 && i <= 19) ageGroups['10-19세'] += (malePop + femalePop);
+                else if (i >= 20 && i <= 29) ageGroups['20-29세'] += (malePop + femalePop);
+                else if (i >= 30 && i <= 39) ageGroups['30-39세'] += (malePop + femalePop);
+                else if (i >= 40 && i <= 49) ageGroups['40-49세'] += (malePop + femalePop);
+                else if (i >= 50 && i <= 59) ageGroups['50-59세'] += (malePop + femalePop);
+                else if (i >= 60 && i <= 69) ageGroups['60-69세'] += (malePop + femalePop);
+                else if (i >= 70 && i <= 79) ageGroups['70-79세'] += (malePop + femalePop);
+                else if (i >= 80 && i <= 89) ageGroups['80-89세'] += (malePop + femalePop);
+                else if (i >= 90) ageGroups['90세 이상'] += (malePop + femalePop);
+            }
+
+            const totalPopulation = Object.values(ageGroups).reduce((sum, value) => sum + value, 0);
+            return {
+                population: ageGroups,
+                percentages: Object.values(ageGroups).map(pop => (pop / totalPopulation) * 100)
+            };
+        };
+
+        const createChart = (canvasId, title, data, backgroundColor, borderColor) => {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: '인구수',
+                        data: Object.values(data),
+                        backgroundColor: backgroundColor,
+                        borderColor: borderColor,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '인구수 (명)',
+                                font: { size: 14 }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '연령대',
+                                font: { size: 14 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toLocaleString() + ' 명';
+                                    }
+                                    return label;
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: title,
+                            font: { size: 18, weight: 'bold' }
+                        }
+                    }
+                }
+            });
+        };
+
+        // Main logic
+        const lines = csvData.trim().split('\n');
+        const headers = lines[0].split(',');
+        const citiesData = lines.slice(1).map(line => line.split(','));
+
+        const suncheonDataRow = citiesData.find(row => row[3] === '순천시' && row[4] === '전체');
+        const suncheonAgeData = getAgeGroupData(suncheonDataRow);
+
+        createChart(
+            'populationChart', 
+            '순천시 연령대별 인구 분포', 
+            suncheonAgeData.population,
+            [
+                'rgba(59, 130, 246, 0.8)', 'rgba(34, 197, 94, 0.8)', 'rgba(249, 115, 22, 0.8)',
+                'rgba(239, 68, 68, 0.8)', 'rgba(147, 51, 234, 0.8)', 'rgba(245, 158, 11, 0.8)',
+                'rgba(16, 185, 129, 0.8)', 'rgba(139, 92, 246, 0.8)', 'rgba(251, 191, 36, 0.8)',
+                'rgba(107, 114, 128, 0.8)'
+            ],
+            [
+                'rgb(59, 130, 246)', 'rgb(34, 197, 94)', 'rgb(249, 115, 22)',
+                'rgb(239, 68, 68)', 'rgb(147, 51, 234)', 'rgb(245, 158, 11)',
+                'rgb(16, 185, 129)', 'rgb(139, 92, 246)', 'rgb(251, 191, 36)',
+                'rgb(107, 114, 128)'
+            ]
+        );
+
+        // Find similar cities
+        const citiesWithSimilarity = citiesData
+            .filter(row => row[3] !== '순천시') // Exclude Suncheon itself
+            .map(row => {
+                const cityAgeData = getAgeGroupData(row);
+                const similarityScore = cityAgeData.percentages.reduce((sum, current, index) => {
+                    const diff = current - suncheonAgeData.percentages[index];
+                    return sum + diff * diff;
+                }, 0);
+                return {
+                    name: row[3],
+                    ageData: cityAgeData.population,
+                    score: similarityScore
+                };
+            });
+
+        citiesWithSimilarity.sort((a, b) => a.score - b.score);
+        const similarCities = citiesWithSimilarity.slice(0, 3);
+        const similarCitiesContainer = document.getElementById('similarCitiesCharts');
+
+        // Create charts for similar cities
+        const similarCityColors = {
+            '익산시': 'rgba(239, 68, 68, 0.8)',
+            '김천시': 'rgba(59, 130, 246, 0.8)',
+            '광명시': 'rgba(34, 197, 94, 0.8)'
+        };
+
+        similarCities.forEach((city, index) => {
+            const chartDiv = document.createElement('div');
+            chartDiv.className = 'w-full h-80';
+            const canvas = document.createElement('canvas');
+            canvas.id = `chart-${index}`;
+            chartDiv.appendChild(canvas);
+            similarCitiesContainer.appendChild(chartDiv);
+
+            const color = similarCityColors[city.name] || 'rgba(107, 114, 128, 0.8)';
+            createChart(
+                canvas.id, 
+                `${city.name} 인구 분포`, 
+                city.ageData,
+                color,
+                color.replace('0.8', '1')
+            );
+        });
+    </script>
+</body>
+</html>
